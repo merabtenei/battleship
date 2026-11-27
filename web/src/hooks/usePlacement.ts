@@ -145,6 +145,7 @@ export function usePlacement() {
     orientation,
     hover,
     setHover,
+    candidate,
     preview,
     occupancy,
     message,

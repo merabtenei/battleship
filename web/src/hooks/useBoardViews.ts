@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { cellKey, parseCells, type LastShot, type PlacedShip, type ShipType } from '@shared/index.js';
 import type { CellView } from '../components/Grid';
+import { partOf, type ShipPart } from '../lib/ships';
 import type { GameRow, ShotRow } from './useGame';
 
 export function parseLastShot(json: string | null | undefined): LastShot | null {
@@ -31,12 +32,22 @@ export function useBoardViews(params: {
     const theirs = new Map<string, ShotRow>();
     const sunkEnemyCells = new Set<string>();
     const sunkEnemyTypes: ShipType[] = [];
+    /** Morceau de navire ennemi à dessiner : navires coulés, puis toute la flotte si elle est révélée. */
+    const enemyPartAt = new Map<string, ShipPart>();
     for (const s of shots) {
       (s.shooterId === myId ? mine : theirs).set(cellKey(s.x, s.y), s);
       if (s.shooterId === myId && s.result === 'sunk') {
         if (s.sunkShipType) sunkEnemyTypes.push(s.sunkShipType);
-        for (const [x, y] of parseCells(s.sunkShipCells)) sunkEnemyCells.add(cellKey(x, y));
+        const cells = parseCells(s.sunkShipCells).sort((a, b) => a[0] + a[1] - (b[0] + b[1]));
+        const orientation = cells.every(([, y]) => y === cells[0]?.[1]) ? 'H' : 'V';
+        cells.forEach(([x, y], index) => {
+          sunkEnemyCells.add(cellKey(x, y));
+          if (s.sunkShipType) enemyPartAt.set(cellKey(x, y), { type: s.sunkShipType, orientation, index });
+        });
       }
+    }
+    for (const ship of opponentShips ?? []) {
+      for (const [x, y] of ship.cells) enemyPartAt.set(cellKey(x, y), partOf(ship, x, y));
     }
 
     const myShipAt = new Map<string, PlacedShip>();
@@ -48,7 +59,7 @@ export function useBoardViews(params: {
     const enemyShipAt = new Set<string>();
     for (const ship of opponentShips ?? []) for (const [x, y] of ship.cells) enemyShipAt.add(cellKey(x, y));
 
-    return { mine, theirs, sunkEnemyCells, sunkEnemyTypes, myShipAt, mySunk, enemyShipAt };
+    return { mine, theirs, sunkEnemyCells, sunkEnemyTypes, enemyPartAt, myShipAt, mySunk, enemyShipAt };
   }, [shots, myId, myShips, opponentShips]);
 
   const last = parseLastShot(game.lastShot);
@@ -58,12 +69,14 @@ export function useBoardViews(params: {
       const k = cellKey(x, y);
       const shot = derived.mine.get(k);
       const isLast = !!last && last.by === myId && last.x === x && last.y === y;
+      const part = derived.enemyPartAt.get(k);
+      const ship = part ? { ship: part } : {};
       if (shot) {
         if (shot.result === 'miss') return { state: 'miss', disabled: true, last: isLast };
-        return { state: derived.sunkEnemyCells.has(k) ? 'sunk' : 'hit', disabled: true, last: isLast };
+        return { state: derived.sunkEnemyCells.has(k) ? 'sunk' : 'hit', disabled: true, last: isLast, ...ship };
       }
-      if (derived.sunkEnemyCells.has(k)) return { state: 'sunk', disabled: true };
-      if (derived.enemyShipAt.has(k)) return { state: 'ship', disabled: true };
+      if (derived.sunkEnemyCells.has(k)) return { state: 'sunk', disabled: true, ...ship };
+      if (derived.enemyShipAt.has(k)) return { state: 'ship', disabled: true, ...ship };
       return { state: 'water' };
     },
     [derived, last, myId],
@@ -75,8 +88,9 @@ export function useBoardViews(params: {
       const shot = derived.theirs.get(k);
       const ship = derived.myShipAt.get(k);
       const isLast = !!last && last.by !== myId && last.x === x && last.y === y;
-      if (ship && derived.mySunk.has(ship.type)) return { state: 'sunk', disabled: true, last: isLast };
-      if (ship) return { state: shot ? 'hit' : 'ship', disabled: true, last: isLast };
+      if (ship && derived.mySunk.has(ship.type))
+        return { state: 'sunk', disabled: true, last: isLast, ship: partOf(ship, x, y) };
+      if (ship) return { state: shot ? 'hit' : 'ship', disabled: true, last: isLast, ship: partOf(ship, x, y) };
       if (shot) return { state: 'miss', disabled: true, last: isLast };
       return { state: 'water', disabled: true };
     },

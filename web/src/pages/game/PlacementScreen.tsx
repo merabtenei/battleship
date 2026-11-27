@@ -2,6 +2,8 @@ import { useState, type DragEvent } from 'react';
 import { FLEET, SHIP_SIZES, cellKey, toPlacedShip, type PlacedShip, type ShipType } from '@shared/index.js';
 import { t } from '../../i18n';
 import { Grid, type CellView } from '../../components/Grid';
+import { ShipSilhouette } from '../../components/ShipArt';
+import { partOf } from '../../lib/ships';
 import { usePlacement } from '../../hooks/usePlacement';
 import { api, errorMessage } from '../../lib/api';
 import { useIsTouch } from '../../lib/media';
@@ -38,10 +40,8 @@ function ShipPalette({ placement }: { placement: ReturnType<typeof usePlacement>
                 <span aria-hidden="true">{placed ? '✓' : active ? '▸' : '·'}</span>
                 <span className="truncate">{t.ships[type]}</span>
               </span>
-              <span className="flex shrink-0 gap-0.5" aria-label={`${size} cases`}>
-                {Array.from({ length: size }, (_, i) => (
-                  <span key={i} className="size-2 rounded-sm bg-slate-400 lg:size-3" />
-                ))}
+              <span className="flex shrink-0 items-center" aria-label={`${size} cases`}>
+                <ShipSilhouette type={type} className="h-3 w-auto lg:h-4" />
               </span>
             </button>
           </li>
@@ -62,9 +62,12 @@ export function PlacementScreen({ gameId, onPlaced }: { gameId: string; onPlaced
     const k = cellKey(x, y);
     const preview = placement.preview.get(k);
     const ship = placement.occupancy.get(k);
+    // L'aperçu montre le navire en cours de placement, par-dessus ce qui est déjà posé.
+    const drawn = preview && placement.candidate ? placement.candidate : ship;
     return {
       state: ship ? 'ship' : 'water',
       ...(preview ? { preview } : {}),
+      ...(drawn ? { ship: partOf(drawn, x, y) } : {}),
       draggable: !!ship,
     };
   };
@@ -192,11 +195,14 @@ export function PlacementScreen({ gameId, onPlaced }: { gameId: string; onPlaced
 
 /** Affichage en lecture seule de sa flotte validée, pendant l'attente de l'adversaire. */
 export function FleetPreview({ ships }: { ships: PlacedShip[] }) {
-  const cells = new Set(ships.flatMap((s) => toPlacedShip(s).cells.map(([x, y]) => cellKey(x, y))));
+  const at = new Map(ships.flatMap((s) => toPlacedShip(s).cells.map(([x, y]) => [cellKey(x, y), s] as const)));
   return (
     <Grid
       title={t.battle.myFleet}
-      getCell={(x, y) => ({ state: cells.has(cellKey(x, y)) ? 'ship' : 'water', disabled: true })}
+      getCell={(x, y) => {
+        const ship = at.get(cellKey(x, y));
+        return ship ? { state: 'ship', ship: partOf(ship, x, y), disabled: true } : { state: 'water', disabled: true };
+      }}
       inactive
       className="mx-auto"
     />

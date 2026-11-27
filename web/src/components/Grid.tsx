@@ -1,12 +1,16 @@
 import { useRef, type DragEvent, type KeyboardEvent } from 'react';
 import { COLUMN_LABELS, GRID_SIZE, ROW_LABELS, coordLabel } from '@shared/index.js';
 import { t } from '../i18n';
+import type { ShipPart } from '../lib/ships';
+import { ShipArt } from './ShipArt';
 
 export type CellState = 'water' | 'ship' | 'miss' | 'hit' | 'sunk';
 
 export interface CellView {
   state: CellState;
   preview?: 'ok' | 'bad';
+  /** Morceau de navire à dessiner dans la case (navire connu : le sien, ou un navire ennemi coulé/révélé). */
+  ship?: ShipPart;
   /** Dernier tir joué sur cette grille. */
   last?: boolean;
   pending?: boolean;
@@ -122,6 +126,7 @@ export function Grid({
               const classes = [
                 'cell',
                 `cell-${cell.state}`,
+                cell.ship ? 'cell-has-ship' : '',
                 cell.preview ? `cell-preview-${cell.preview}` : '',
                 cell.last ? 'cell-last' : '',
                 cell.pending ? 'cell-pending' : '',
@@ -148,6 +153,7 @@ export function Grid({
                   onDrop={onCellDrop ? (e) => onCellDrop(x, y, e) : undefined}
                   onDragEnd={onDragEnd}
                 >
+                  {cell.ship && <ShipArt part={cell.ship} />}
                   <CellIcon state={cell.state} />
                 </button>
               );
@@ -167,11 +173,16 @@ export function GridLegend() {
     ['sunk', t.result.sunk],
     ['ship', t.cell.ship],
   ];
+  const swatchShip: ShipPart = { type: 'destroyer', index: 2, orientation: 'H' };
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-sky-100/80" aria-label={t.battle.legend}>
       {items.map(([state, label]) => (
         <li key={state} className="flex items-center gap-2">
-          <span className={`cell cell-${state} legend-swatch`} aria-hidden="true">
+          <span
+            className={`cell cell-${state} legend-swatch ${state === 'ship' ? 'cell-has-ship' : ''}`}
+            aria-hidden="true"
+          >
+            {state === 'ship' && <ShipArt part={swatchShip} />}
             <CellIcon state={state} />
           </span>
           {label}

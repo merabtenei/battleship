@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.local
+!web/.env.example
+*.log
+.DS_Store
+.appwrite/
+# Bundles générés par `npm run build:functions` (déployés par `appwrite push functions`)
+functions/*/dist/
+web/dist/

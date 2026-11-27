@@ -1,0 +1,6 @@
+{
+  "name": "forfeit-game",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.js"
+}

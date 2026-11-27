@@ -1,0 +1,41 @@
+{
+  "name": "battleship",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm --workspace web run dev",
+    "build": "npm run typecheck && npm run build:functions && npm --workspace web run build",
+    "build:functions": "node functions/build.mjs",
+    "typecheck": "tsc -p shared && tsc -p functions && npm --workspace web run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "deploy:db": "appwrite push tables --all --force",
+    "deploy:functions": "npm run build:functions && appwrite push functions --all --force",
+    "deploy:site": "npm --workspace web run build && appwrite push sites --all --force",
+    "deploy:all": "npm run deploy:db && npm run deploy:functions && npm run deploy:site",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f web"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.25.12",
+    "eslint": "^9.39.1",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.4.24",
+    "globals": "^16.5.0",
+    "node-appwrite": "23.1.0",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.47.0",
+    "vitest": "^3.2.4"
+  }
+}

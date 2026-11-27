@@ -1,0 +1,6 @@
+{
+  "name": "cleanup",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.js"
+}

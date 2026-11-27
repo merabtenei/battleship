@@ -1,0 +1,234 @@
+{
+    "projectId": "battleship",
+    "projectName": "battleship",
+    "endpoint": "https://xaw.gouraya.app/v1",
+    "tablesDB": [
+        {
+            "$id": "battleship",
+            "name": "battleship",
+            "enabled": true
+        }
+    ],
+    "tables": [
+        {
+            "$id": "games",
+            "$permissions": [],
+            "databaseId": "battleship",
+            "name": "games",
+            "enabled": true,
+            "rowSecurity": true,
+            "columns": [
+                { "key": "status", "type": "string", "format": "enum", "elements": ["waiting", "placing", "playing", "finished", "abandoned"], "required": true, "array": false, "default": null },
+                { "key": "player1Id", "type": "varchar", "size": 36, "required": true, "array": false, "default": null, "encrypt": false },
+                { "key": "player1Name", "type": "varchar", "size": 20, "required": true, "array": false, "default": null, "encrypt": false },
+                { "key": "player2Id", "type": "varchar", "size": 36, "required": false, "array": false, "default": null, "encrypt": false },
+                { "key": "player2Name", "type": "varchar", "size": 20, "required": false, "array": false, "default": null, "encrypt": false },
+                { "key": "player1Ready", "type": "boolean", "required": false, "array": false, "default": false },
+                { "key": "player2Ready", "type": "boolean", "required": false, "array": false, "default": false },
+                { "key": "currentTurn", "type": "varchar", "size": 36, "required": false, "array": false, "default": null, "encrypt": false },
+                { "key": "winnerId", "type": "varchar", "size": 36, "required": false, "array": false, "default": null, "encrypt": false },
+                { "key": "shotCount", "type": "integer", "required": false, "array": false, "default": 0, "min": 0, "max": 1000 },
+                { "key": "lastShot", "type": "varchar", "size": 255, "required": false, "array": false, "default": null, "encrypt": false },
+                { "key": "rematchGameId", "type": "varchar", "size": 36, "required": false, "array": false, "default": null, "encrypt": false }
+            ],
+            "indexes": [
+                { "key": "idx_status", "type": "key", "columns": ["status"], "orders": [] }
+            ]
+        },
+        {
+            "$id": "boards",
+            "$permissions": [],
+            "databaseId": "battleship",
+            "name": "boards",
+            "enabled": true,
+            "rowSecurity": true,
+            "columns": [
+                { "key": "gameId", "type": "varchar", "size": 36, "required": true, "array": false, "default": null, "encrypt": false },
+                { "key": "playerId", "type": "varchar", "size": 36, "required": true, "array": false, "default": null, "encrypt": false },
+                { "key": "ships", "type": "varchar", "size": 2000, "required": true, "array": false, "default": null, "encrypt": false }
+            ],
+            "indexes": [
+                { "key": "uniq_game_player", "type": "unique", "columns": ["gameId", "playerId"], "orders": [] },
+                { "key": "idx_player", "type": "key", "columns": ["playerId"], "orders": [] }
+            ]
+        },
+        {
+            "$id": "shots",
+            "$permissions": [],
+            "databaseId": "battleship",
+            "name": "shots",
+            "enabled": true,
+            "rowSecurity": true,
+            "columns": [
+                { "key": "gameId", "type": "varchar", "size": 36, "required": true, "array": false, "default": null, "encrypt": false },
+                { "key": "shooterId", "type": "varchar", "size": 36, "required": true, "array": false, "default": null, "encrypt": false },
+                { "key": "x", "type": "integer", "required": true, "array": false, "default": null, "min": 0, "max": 9 },
+                { "key": "y", "type": "integer", "required": true, "array": false, "default": null, "min": 0, "max": 9 },
+                { "key": "result", "type": "string", "format": "enum", "elements": ["miss", "hit", "sunk"], "required": true, "array": false, "default": null },
+                { "key": "sunkShipType", "type": "varchar", "size": 20, "required": false, "array": false, "default": null, "encrypt": false },
+                { "key": "sunkShipCells", "type": "varchar", "size": 128, "required": false, "array": false, "default": null, "encrypt": false },
+                { "key": "seq", "type": "integer", "required": true, "array": false, "default": null, "min": 1, "max": 1000 }
+            ],
+            "indexes": [
+                { "key": "uniq_game_shooter_cell", "type": "unique", "columns": ["gameId", "shooterId", "x", "y"], "orders": [] },
+                { "key": "uniq_game_seq", "type": "unique", "columns": ["gameId", "seq"], "orders": [] }
+            ]
+        }
+    ],
+    "functions": [
+        {
+            "$id": "create-game",
+            "name": "create-game",
+            "runtime": "node-21.0",
+            "buildSpecification": "s-1vcpu-512mb",
+            "runtimeSpecification": "s-1vcpu-512mb",
+            "deploymentRetention": 7,
+            "execute": ["users"],
+            "events": [],
+            "scopes": ["rows.read", "rows.write"],
+            "schedule": "",
+            "timeout": 15,
+            "enabled": true,
+            "logging": true,
+            "entrypoint": "dist/main.js",
+            "commands": "",
+            "ignore": "src\nnode_modules\n.env",
+            "path": "functions/create-game"
+        },
+        {
+            "$id": "join-game",
+            "name": "join-game",
+            "runtime": "node-21.0",
+            "buildSpecification": "s-1vcpu-512mb",
+            "runtimeSpecification": "s-1vcpu-512mb",
+            "deploymentRetention": 7,
+            "execute": ["users"],
+            "events": [],
+            "scopes": ["rows.read", "rows.write"],
+            "schedule": "",
+            "timeout": 15,
+            "enabled": true,
+            "logging": true,
+            "entrypoint": "dist/main.js",
+            "commands": "",
+            "ignore": "src\nnode_modules\n.env",
+            "path": "functions/join-game"
+        },
+        {
+            "$id": "place-ships",
+            "name": "place-ships",
+            "runtime": "node-21.0",
+            "buildSpecification": "s-1vcpu-512mb",
+            "runtimeSpecification": "s-1vcpu-512mb",
+            "deploymentRetention": 7,
+            "execute": ["users"],
+            "events": [],
+            "scopes": ["rows.read", "rows.write"],
+            "schedule": "",
+            "timeout": 15,
+            "enabled": true,
+            "logging": true,
+            "entrypoint": "dist/main.js",
+            "commands": "",
+            "ignore": "src\nnode_modules\n.env",
+            "path": "functions/place-ships"
+        },
+        {
+            "$id": "fire-shot",
+            "name": "fire-shot",
+            "runtime": "node-21.0",
+            "buildSpecification": "s-1vcpu-512mb",
+            "runtimeSpecification": "s-1vcpu-512mb",
+            "deploymentRetention": 7,
+            "execute": ["users"],
+            "events": [],
+            "scopes": ["rows.read", "rows.write"],
+            "schedule": "",
+            "timeout": 15,
+            "enabled": true,
+            "logging": true,
+            "entrypoint": "dist/main.js",
+            "commands": "",
+            "ignore": "src\nnode_modules\n.env",
+            "path": "functions/fire-shot"
+        },
+        {
+            "$id": "forfeit-game",
+            "name": "forfeit-game",
+            "runtime": "node-21.0",
+            "buildSpecification": "s-1vcpu-512mb",
+            "runtimeSpecification": "s-1vcpu-512mb",
+            "deploymentRetention": 7,
+            "execute": ["users"],
+            "events": [],
+            "scopes": ["rows.read", "rows.write"],
+            "schedule": "",
+            "timeout": 15,
+            "enabled": true,
+            "logging": true,
+            "entrypoint": "dist/main.js",
+            "commands": "",
+            "ignore": "src\nnode_modules\n.env",
+            "path": "functions/forfeit-game"
+        },
+        {
+            "$id": "rematch",
+            "name": "rematch",
+            "runtime": "node-21.0",
+            "buildSpecification": "s-1vcpu-512mb",
+            "runtimeSpecification": "s-1vcpu-512mb",
+            "deploymentRetention": 7,
+            "execute": ["users"],
+            "events": [],
+            "scopes": ["rows.read", "rows.write"],
+            "schedule": "",
+            "timeout": 15,
+            "enabled": true,
+            "logging": true,
+            "entrypoint": "dist/main.js",
+            "commands": "",
+            "ignore": "src\nnode_modules\n.env",
+            "path": "functions/rematch"
+        },
+        {
+            "$id": "cleanup",
+            "name": "cleanup",
+            "runtime": "node-21.0",
+            "buildSpecification": "s-1vcpu-512mb",
+            "runtimeSpecification": "s-1vcpu-512mb",
+            "deploymentRetention": 7,
+            "execute": [],
+            "events": [],
+            "scopes": ["rows.read", "rows.write"],
+            "schedule": "0 * * * *",
+            "timeout": 120,
+            "enabled": true,
+            "logging": true,
+            "entrypoint": "dist/main.js",
+            "commands": "",
+            "ignore": "src\nnode_modules\n.env",
+            "path": "functions/cleanup"
+        }
+    ],
+    "sites": [
+        {
+            "$id": "battleship-web",
+            "name": "battleship-web",
+            "framework": "vite",
+            "adapter": "static",
+            "buildRuntime": "node-21.0",
+            "installCommand": "",
+            "buildCommand": "echo Build fait en local par npm run deploy:site",
+            "outputDirectory": "./dist",
+            "fallbackFile": "index.html",
+            "buildSpecification": "s-1vcpu-512mb",
+            "runtimeSpecification": "s-1vcpu-512mb",
+            "deploymentRetention": 7,
+            "timeout": 30,
+            "enabled": true,
+            "logging": true,
+            "ignore": "node_modules\nsrc\npublic\n.env\n.env.local\nDockerfile\nnginx",
+            "path": "web"
+        }
+    ]
+}

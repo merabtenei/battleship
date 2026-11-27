@@ -1,0 +1,6 @@
+{
+  "name": "join-game",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.js"
+}

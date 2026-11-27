@@ -1,0 +1,44 @@
+# Front de la bataille navale, servi par nginx (non privilégié) derrière votre reverse proxy nginx.
+# Le backend reste l'instance Appwrite existante : rien d'autre à lancer ici.
+#
+#   docker compose up -d --build
+#
+# Le reverse proxy, branché sur le même réseau « proxy », doit relayer vers http://battleship-web:8080
+# (exemple complet : deploy/nginx/battleship.conf.example).
+
+name: battleship
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        # Publics, figés dans le bundle au build. Surchargez-les dans un fichier .env à côté de ce compose.
+        VITE_APPWRITE_ENDPOINT: ${VITE_APPWRITE_ENDPOINT:-https://xaw.gouraya.app/v1}
+        VITE_APPWRITE_PROJECT_ID: ${VITE_APPWRITE_PROJECT_ID:-battleship}
+        VITE_APPWRITE_DATABASE_ID: ${VITE_APPWRITE_DATABASE_ID:-battleship}
+    image: battleship-web:latest
+    container_name: battleship-web
+    restart: unless-stopped
+    environment:
+      # Hôte de l'endpoint ci-dessus, autorisé dans la Content-Security-Policy.
+      APPWRITE_HOST: ${APPWRITE_HOST:-xaw.gouraya.app}
+    # Aucun port publié sur l'hôte : seul le reverse proxy y accède, via le réseau partagé.
+    expose:
+      - '8080'
+    networks:
+      - proxy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+networks:
+  proxy:
+    external: true

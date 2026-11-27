@@ -1,0 +1,14 @@
+# Seuls package*.json, tsconfig.base.json, shared/ et web/ sont utiles au build de l'image.
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!web/.env.example
+.git
+.claude
+.appwrite
+functions
+tests
+deploy
+*.md
+*.log

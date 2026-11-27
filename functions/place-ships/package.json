@@ -1,0 +1,6 @@
+{
+  "name": "place-ships",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.js"
+}
